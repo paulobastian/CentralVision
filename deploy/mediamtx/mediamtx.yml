@@ -1,0 +1,64 @@
+# Central Vision — MediaMTX
+# Camera paths are created dynamically by the API (never edit them here).
+# Secrets and host-specific values come from MTX_* environment variables in docker-compose.yml.
+
+logLevel: info
+logDestinations: [stdout]
+
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 1024
+udpMaxPayloadSize: 1472
+
+# Every read/publish/API/playback request is authorized by the Central Vision API.
+authMethod: http
+authHTTPAddress: http://api:3000/internal/mediamtx/auth
+authHTTPExclude: []
+
+api: true
+apiAddress: :9997
+
+metrics: false
+pprof: false
+
+playback: true
+playbackAddress: :9996
+
+# RTSP stays inside the Docker network (not published to the host).
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtspEncryption: "no"
+
+rtmp: false
+srt: false
+moq: false
+
+hls: true
+hlsAddress: :8888
+hlsAlwaysRemux: false
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsPartDuration: 200ms
+hlsMuxerCloseAfter: 60s
+
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcIPsFromInterfaces: true
+# webrtcAdditionalHosts is set through MTX_WEBRTCADDITIONALHOSTS (server LAN IP / public hostname).
+webrtcHandshakeTimeout: 10s
+webrtcTrackGatherTimeout: 2s
+
+pathDefaults:
+  source: publisher
+  overridePublisher: true
+  record: false
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 60s
+  recordDeleteAfter: 0s
+
+paths: {}

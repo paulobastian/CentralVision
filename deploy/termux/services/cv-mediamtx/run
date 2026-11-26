@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/sh
+exec 2>&1
+APP=@APP@
+DATA=@DATA@
+set -a; . "$APP/.env.termux"; set +a
+export MTX_WEBRTCADDITIONALHOSTS="$PUBLIC_HOST"
+export TZ=UTC   # nomes dos segmentos são gravados e lidos como UTC
+cd "$DATA"
+exec mediamtx "$APP/deploy/termux/mediamtx.yml"

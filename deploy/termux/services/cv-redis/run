@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/sh
+exec 2>&1
+APP=@APP@
+DATA=@DATA@
+set -a; . "$APP/.env.termux"; set +a
+mkdir -p "$DATA/redis"; cd "$DATA/redis"
+exec redis-server --bind 127.0.0.1 --port "$REDIS_PORT" --requirepass "$REDIS_PASSWORD" --appendonly yes --dir "$DATA/redis" --maxmemory 128mb --maxmemory-policy noeviction

@@ -1,0 +1,65 @@
+# Central Vision — MediaMTX para Termux/Android (sem Docker).
+# Equivalente a deploy/mediamtx/mediamtx.yml, mas tudo em loopback (só o nginx e a API falam com ele),
+# exceto a mídia WebRTC (8189), que precisa ser alcançável pela rede local.
+# Segredos/valores do host vêm de variáveis MTX_* (veja deploy/termux/services/cv-mediamtx/run).
+
+logLevel: info
+logDestinations: [stdout]
+
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 1024
+udpMaxPayloadSize: 1472
+
+# Toda leitura/publicação/API/playback é autorizada pela API do Central Vision.
+authMethod: http
+authHTTPAddress: http://127.0.0.1:3100/internal/mediamtx/auth
+authHTTPExclude: []
+
+api: true
+apiAddress: 127.0.0.1:9997
+
+metrics: false
+pprof: false
+
+playback: true
+playbackAddress: 127.0.0.1:9996
+
+# RTSP apenas em loopback (usado pelo ffmpeg de transcodificação e pela detecção de movimento).
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: 127.0.0.1:8554
+rtspEncryption: "no"
+
+rtmp: false
+srt: false
+moq: false
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsAlwaysRemux: false
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsPartDuration: 200ms
+hlsMuxerCloseAfter: 60s
+
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# Android 11+ bloqueia a leitura das interfaces de rede para apps (netlink): o IP vem de MTX_WEBRTCADDITIONALHOSTS.
+webrtcIPsFromInterfaces: false
+webrtcHandshakeTimeout: 10s
+webrtcTrackGatherTimeout: 2s
+
+pathDefaults:
+  source: publisher
+  overridePublisher: true
+  record: false
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 60s
+  recordDeleteAfter: 0s
+
+paths: {}

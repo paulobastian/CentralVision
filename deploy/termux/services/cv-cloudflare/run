@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Túnel temporário da Cloudflare (trycloudflare.com) — sem domínio próprio, sem Cloudflare Access.
+# A URL pública muda a cada reinício deste serviço; veja a atual com:
+#   bash deploy/termux/cv.sh logs cv-cloudflare
+exec 2>&1
+APP=@APP@
+DATA=@DATA@
+set -a; . "$APP/.env.termux"; set +a
+exec cloudflared tunnel --url "https://127.0.0.1:${HTTPS_PORT:-8443}" --no-tls-verify --no-autoupdate

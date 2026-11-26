@@ -1,0 +1,188 @@
+name: central-vision
+
+x-app-env: &app-env
+  NODE_ENV: production
+  TZ: ${TZ:-America/Sao_Paulo}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  PUBLIC_URL: ${PUBLIC_URL:?Defina PUBLIC_URL no .env}
+  DATABASE_URL: postgres://${POSTGRES_USER:-central_vision}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-central_vision}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Defina ENCRYPTION_KEY no .env}
+  MEDIAMTX_API_URL: http://mediamtx:9997
+  MEDIAMTX_PLAYBACK_URL: http://mediamtx:9996
+  MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
+  MEDIAMTX_INTERNAL_USER: ${MEDIAMTX_INTERNAL_USER:-cv-internal}
+  MEDIAMTX_INTERNAL_PASSWORD: ${MEDIAMTX_INTERNAL_PASSWORD:?Defina MEDIAMTX_INTERNAL_PASSWORD no .env}
+  RECORDINGS_PATH: /recordings
+  RECORDINGS_PATH_IN_MEDIAMTX: /recordings
+  BACKUPS_PATH: /backups
+  ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+  SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-12}
+  SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-168}
+  LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+  LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  ALLOW_HTTP_WEBHOOKS: ${ALLOW_HTTP_WEBHOOKS:-false}
+  APP_VERSION: ${APP_VERSION:-1.0.0}
+  UPDATE_CHECK_URL: ${UPDATE_CHECK_URL:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-central_vision}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-central_vision}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Defina REDIS_PASSWORD no .env}", "--appendonly", "yes"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  # Gives the recordings/backups directories to uid 1000, shared by MediaMTX (writer) and api/worker (retention, export).
+  storage-init:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /recordings /backups && chown 1000:1000 /recordings /backups && chmod 750 /recordings /backups"]
+    network_mode: none
+    volumes:
+      - ${RECORDINGS_STORAGE:-recordings}:/recordings
+      - backups:/backups
+
+  mediamtx:
+    build:
+      context: .
+      dockerfile: deploy/mediamtx/Dockerfile
+    image: central-vision/mediamtx:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    user: "1000:1000"
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+    environment:
+      # Segment file names are written and parsed as UTC (the image ships without timezone data).
+      TZ: UTC
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_HOST:-}
+    volumes:
+      - ${RECORDINGS_STORAGE:-recordings}:/recordings
+    ports:
+      # WebRTC media only; signaling goes through the HTTPS gateway. RTSP (8554) is never published.
+      - "${WEBRTC_PORT:-8189}:8189/udp"
+      - "${WEBRTC_PORT:-8189}:8189/tcp"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9997 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal, cameras]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    image: central-vision/server:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    command: ["node", "dist/api.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-env
+      SERVICE_NAME: api
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ${RECORDINGS_STORAGE:-recordings}:/recordings
+      - backups:/backups
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [internal, cameras]
+
+  worker:
+    image: central-vision/server:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      SERVICE_NAME: worker
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ${RECORDINGS_STORAGE:-recordings}:/recordings
+      - backups:/backups
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('fs').statSync('/tmp/cv-heartbeat');process.exit(Date.now()-s.mtimeMs<60000?0:1)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [internal, cameras]
+
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: central-vision/gateway:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      mediamtx:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      TLS_HOSTNAME: ${PUBLIC_HOST:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - certs:/etc/nginx/certs
+    networks: [internal, edge]
+
+volumes:
+  certs:
+  pgdata:
+  redisdata:
+  recordings:
+  backups:
+
+networks:
+  # No external connectivity: database and cache are unreachable from outside and have no egress.
+  internal:
+    internal: true
+  # Egress to the camera LAN for services that talk to cameras.
+  cameras:
+  # Published HTTPS entrypoint.
+  edge:

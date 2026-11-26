@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789589448773,
+      "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789647013712,
+      "tag": "0001_rtsp_transport",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795538149245,
+      "tag": "0002_camera_mac_address",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795541672585,
+      "tag": "0003_camera_mac_address_revert",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795543132928,
+      "tag": "0004_camera_mac_address_restore",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795550469238,
+      "tag": "0005_camera_custom_recorder",
+      "breakpoints": true
+    }
+  ]
+}

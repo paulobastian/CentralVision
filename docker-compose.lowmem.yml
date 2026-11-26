@@ -1,0 +1,37 @@
+# Profile for small boards (1–2 GB RAM, e.g. Raspberry Pi, Cubieboard, Orange Pi).
+# Usage: docker compose -f docker-compose.yml -f docker-compose.lowmem.yml up -d
+# Recommended there: few cameras, sub streams, no H.265 transcoding, recordings on an external disk or NAS.
+services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - shared_buffers=48MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+      - -c
+      - effective_cache_size=192MB
+
+  redis:
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory", "48mb", "--maxmemory-policy", "noeviction"]
+
+  # Healthchecks start a Node process, which costs ~2 s of CPU on small ARM boards: check less often.
+  api:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+      DB_POOL_MAX: "6"
+    healthcheck:
+      interval: 60s
+      start_period: 120s
+
+  worker:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+      DB_POOL_MAX: "6"
+    healthcheck:
+      interval: 120s
+      start_period: 120s

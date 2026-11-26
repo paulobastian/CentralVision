@@ -1,0 +1,33 @@
+# Linux only: runs MediaMTX on the host network so it can receive RTSP over UDP
+# (cameras that refuse TCP, e.g. several Yoosee models). Docker's bridge NAT drops the
+# RTP packets those cameras send back, and Docker Desktop (Windows/macOS) cannot do this.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
+#   (add -f docker-compose.demo.yml for the demo)
+#
+# Security: MediaMTX ports (8554, 8888, 8889, 8189, 9996, 9997) listen on the host. All of them require
+# authentication, but block them in the host firewall except 8189 (WebRTC media), e.g.:
+#   ufw deny 8554,8888,8889,9996,9997/tcp
+services:
+  mediamtx:
+    network_mode: host
+    networks: !reset null
+    ports: !reset []
+    environment:
+      MTX_AUTHHTTPADDRESS: http://127.0.0.1:3000/internal/mediamtx/auth
+
+  api:
+    # Reachable only from the host itself, for MediaMTX authorization callbacks.
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      - "mediamtx:host-gateway"
+
+  worker:
+    extra_hosts:
+      - "mediamtx:host-gateway"
+
+  gateway:
+    extra_hosts:
+      - "mediamtx:host-gateway"

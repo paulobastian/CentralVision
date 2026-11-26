@@ -1,0 +1,1 @@
+ALTER TABLE "cameras" ADD COLUMN "custom_recorder" boolean DEFAULT false NOT NULL;

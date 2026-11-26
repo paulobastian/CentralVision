@@ -1,0 +1,74 @@
+# Simulated IP cameras for demonstration and automated end-to-end tests.
+# Each path mimics the RTSP layout of a supported vendor and requires camera credentials,
+# like a real device. Credentials (demo only): admin / Demo2024cam
+
+logLevel: warn
+rtsp: true
+rtspTransports: [tcp, udp]
+rtspAddress: :554
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+moq: false
+api: false
+playback: false
+
+authMethod: internal
+authInternalUsers:
+  - user: any
+    ips: ["127.0.0.1", "::1"]
+    permissions:
+      - action: publish
+  - user: admin
+    pass: Demo2024cam
+    permissions:
+      - action: read
+
+paths:
+  # Yoosee layout: /onvif1 (main) and /onvif2 (sub). Test pattern with G.711 audio.
+  onvif1:
+    # Sources are generated inside the filter graph and paced by the realtime filter, which keeps
+    # audio and video in sync (two independently paced -re inputs drift and fragment recordings).
+    runOnInit: >
+      ffmpeg -hide_banner -loglevel error
+      -filter_complex "testsrc2=size=1280x720:rate=15,realtime,split=2[m][s];[s]scale=640:360[sub];sine=frequency=440:sample_rate=8000,arealtime[a]"
+      -map [m] -map [a] -c:v libx264 -preset ultrafast -tune zerolatency -g 30 -b:v 1500k -pix_fmt yuv420p -c:a pcm_alaw -ar 8000 -ac 1
+      -f rtsp rtsp://localhost:554/onvif1
+      -map [sub] -c:v libx264 -preset ultrafast -tune zerolatency -g 30 -b:v 400k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/onvif2
+    runOnInitRestart: yes
+  onvif2:
+
+  # V360 Pro / ICam365 layout: /live/ch00_0 and /live/ch00_1. Static scene with periodic motion (seconds 30-40 of each minute).
+  live/ch00_0:
+    runOnInit: >
+      ffmpeg -hide_banner -loglevel error
+      -filter_complex "color=c=0x3a4a5a:size=1280x720:rate=15[bg];color=c=0xff3030:size=160x160:rate=15[box];[bg][box]overlay=x='mod(t*120,1120)':y=280:enable='between(mod(t,60),30,40)',realtime,split=2[m][s];[s]scale=640:360[sub]"
+      -map [m] -c:v libx264 -preset ultrafast -tune zerolatency -g 30 -b:v 800k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/live/ch00_0
+      -map [sub] -c:v libx264 -preset ultrafast -tune zerolatency -g 30 -b:v 250k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/live/ch00_1
+    runOnInitRestart: yes
+  live/ch00_1:
+
+  # Generic RTSP layout: /stream1 and /stream2.
+  stream1:
+    runOnInit: >
+      ffmpeg -hide_banner -loglevel error
+      -filter_complex "mandelbrot=size=1280x720:rate=10,realtime,split=2[m][s];[s]scale=640:360[sub]"
+      -map [m] -c:v libx264 -preset ultrafast -tune zerolatency -g 20 -b:v 1200k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/stream1
+      -map [sub] -c:v libx264 -preset ultrafast -tune zerolatency -g 20 -b:v 300k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/stream2
+    runOnInitRestart: yes
+  stream2:
+
+  # 5GSee layout: /stream0 only, H.265 (exercises the transcoding option).
+  stream0:
+    runOnInit: >
+      ffmpeg -hide_banner -loglevel error
+      -filter_complex "smptebars=size=1280x720:rate=10,realtime[v]" -map [v]
+      -c:v libx265 -preset ultrafast -x265-params log-level=error -g 20 -b:v 800k -pix_fmt yuv420p
+      -f rtsp rtsp://localhost:554/stream0
+    runOnInitRestart: yes

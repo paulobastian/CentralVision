@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/sh
+exec 2>&1
+APP=@APP@
+DATA=@DATA@
+set -a; . "$APP/.env.termux"; set +a
+mkdir -p "$DATA/logs" "$DATA/run/tmp"
+exec nginx -c "$DATA/run/nginx.conf" -g "daemon off;"

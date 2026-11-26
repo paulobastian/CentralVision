@@ -1,0 +1,261 @@
+Crie um sistema profissional de monitoramento de câmeras IP chamado Central Vision, capaz de conectar, visualizar e gerenciar câmeras de diferentes marcas e modelos em um único lugar.
+Objetivo principal
+O sistema deverá permitir que o usuário cadastre várias câmeras IP e acompanhe todas elas por meio de uma interface centralizada, independentemente da marca ou fabricante. Sempre que possível, utilize os padrões ONVIF e RTSP para garantir compatibilidade com diferentes equipamentos.
+O sistema deve funcionar em uma rede local e também permitir acesso remoto seguro, sem expor diretamente as câmeras à internet.
+Funcionalidades principais
+1. Cadastro de câmeras
+Permita cadastrar câmeras manualmente com os seguintes dados:
+Nome da câmera;
+Localização;
+Endereço IP ou hostname;
+Porta HTTP;
+Porta RTSP;
+Usuário;
+Senha;
+Marca e modelo;
+Protocolo utilizado;
+URL de transmissão;
+URL de áudio, quando disponível;
+Resolução;
+Status da câmera;
+Grupo ou categoria.
+Inclua também uma opção para descobrir automaticamente dispositivos compatíveis com ONVIF na rede local.
+2. Compatibilidade
+O sistema deve suportar:
+Câmeras ONVIF;
+Streams RTSP;
+Câmeras 5GSee;
+Câmeras Yoosee;
+Câmeras ICam365;
+Câmeras V360 Pro;
+Câmeras genéricas compatíveis com RTSP;
+Câmeras IP com múltiplos perfis de vídeo;
+Diferentes codecs, como H.264 e H.265, quando possível.
+Crie uma camada de abstração para que novos fabricantes possam ser adicionados futuramente sem reescrever o sistema inteiro.
+3. Painel de visualização
+Crie um dashboard com:
+Visualização em grade;
+Layouts de 1, 4, 9, 16 e 25 câmeras;
+Tela cheia;
+Troca de layout;
+Arrastar e soltar câmeras;
+Nome e localização exibidos sobre o vídeo;
+Indicador de câmera online ou offline;
+Data e hora;
+Controle de volume;
+Captura de imagem;
+Zoom digital;
+Atualização automática do status;
+Opção para destacar uma câmera;
+Exibição de múltiplos grupos de câmeras.
+O sistema deve manter a interface responsiva para computadores, tablets e celulares.
+4. Gravação
+Implemente gravação de vídeo com as seguintes opções:
+Gravação contínua;
+Gravação por movimento;
+Gravação manual;
+Agendamento por dia e horário;
+Configuração de retenção dos arquivos;
+Limite de armazenamento;
+Exclusão automática dos vídeos antigos;
+Pesquisa por câmera;
+Pesquisa por data e horário;
+Download dos vídeos;
+Exportação em formato MP4;
+Proteção contra exclusão acidental;
+Visualização de gravações diretamente no sistema.
+Permita escolher entre armazenamento local, NAS ou diretório configurável.
+5. Detecção de movimento
+Implemente detecção de movimento com:
+Sensibilidade configurável;
+Área de detecção personalizada;
+Exclusão de áreas específicas;
+Detecção por câmera;
+Registro de eventos;
+Gravação automática após detectar movimento;
+Tempo de gravação antes e depois do evento;
+Notificações de eventos.
+Se a câmera já possuir detecção de movimento própria, permita utilizar os eventos enviados por ONVIF ou pelo fabricante.
+6. Alertas e notificações
+Crie um sistema de alertas para:
+Câmera desconectada;
+Câmera reconectada;
+Detecção de movimento;
+Falha de armazenamento;
+Espaço em disco baixo;
+Perda de sinal;
+Alteração de configuração;
+Tentativa de login inválida.
+Permita configurar notificações por:
+E-mail;
+Telegram;
+Notificação no painel;
+Webhook;
+Integração futura com WhatsApp ou outros serviços.
+7. Controle de câmeras PTZ
+Para câmeras PTZ compatíveis, implemente:
+Movimento para cima, baixo, esquerda e direita;
+Zoom;
+Controle de velocidade;
+Presets;
+Salvamento de posições;
+Chamada de presets;
+Patrulha automática, quando suportada;
+Controle por joystick virtual.
+8. Usuários e permissões
+Crie autenticação segura com:
+Usuário administrador;
+Usuários operadores;
+Usuários somente leitura;
+Permissões por câmera;
+Permissões por grupo;
+Histórico de acessos;
+Alteração de senha;
+Bloqueio após várias tentativas inválidas;
+Suporte opcional a autenticação de dois fatores;
+Sessões com expiração automática.
+Nunca armazene senhas das câmeras em texto puro. Utilize criptografia segura e variáveis de ambiente para informações sensíveis.
+9. Administração
+Crie uma área administrativa para:
+Cadastrar, editar e remover câmeras;
+Testar conexão;
+Testar vídeo;
+Testar áudio;
+Ver informações ONVIF;
+Ver uso de CPU, memória e armazenamento;
+Configurar retenção de gravações;
+Configurar notificações;
+Gerenciar usuários;
+Visualizar logs;
+Exportar e importar configurações;
+Fazer backup da configuração;
+Restaurar backup;
+Verificar atualizações do sistema.
+10. Arquitetura técnica
+Desenvolva o sistema utilizando uma arquitetura modular e escalável.
+Sugestão de tecnologias:
+Frontend: React, Vue ou outra tecnologia moderna;
+Backend: Node.js com TypeScript, Python FastAPI ou Go;
+Banco de dados: PostgreSQL;
+Cache e filas: Redis;
+Streaming: FFmpeg, go2rtc ou MediaMTX;
+Comunicação em tempo real: WebSocket;
+Autenticação: JWT com refresh tokens;
+Containers: Docker e Docker Compose;
+Proxy reverso: Nginx ou Traefik;
+Armazenamento: sistema de arquivos local ou NAS.
+O sistema deve evitar que o navegador se conecte diretamente ao RTSP. Utilize um servidor intermediário para converter os streams para um formato adequado à reprodução no navegador, como HLS, WebRTC ou MSE.
+Requisitos de segurança
+Implemente:
+Senhas criptografadas;
+Comunicação HTTPS;
+Controle de acesso por função;
+Validação de todos os dados de entrada;
+Proteção contra SQL Injection;
+Proteção contra XSS e CSRF;
+Rate limiting;
+Logs de auditoria;
+Segregação entre usuários;
+Criptografia das credenciais das câmeras;
+Não exposição direta das portas RTSP;
+Configuração segura padrão;
+Backup protegido;
+Desativação de credenciais padrão;
+Alertas para tentativas suspeitas de acesso.
+Interface do usuário
+Crie uma interface moderna, limpa e profissional, com:
+Tema claro e escuro;
+Menu lateral;
+Dashboard inicial;
+Tela de câmeras;
+Tela de gravações;
+Tela de eventos;
+Tela de usuários;
+Tela de configurações;
+Indicadores de status;
+Mensagens claras de erro;
+Interface em português do Brasil;
+Layout responsivo;
+Boa acessibilidade;
+Suporte a teclado.
+Requisitos de confiabilidade
+O sistema deve:
+Reconectar automaticamente câmeras que perderem conexão;
+Continuar gravando após reinicialização;
+Recuperar serviços automaticamente;
+Registrar erros detalhados;
+Evitar travamentos quando uma câmera estiver offline;
+Isolar falhas de uma câmera das demais;
+Possuir verificação de saúde dos serviços;
+Permitir reinicialização individual de um stream;
+Informar claramente problemas de rede, autenticação ou compatibilidade.
+Entregáveis
+Entregue:
+Código-fonte completo;
+Estrutura de pastas organizada;
+Backend e frontend funcionais;
+Banco de dados configurado;
+Docker Compose;
+Arquivo .env.example;
+Scripts de instalação;
+Documentação de instalação;
+Documentação de configuração de câmeras;
+Manual de uso;
+API documentada;
+Testes automatizados;
+Dados de demonstração;
+Guia para adicionar novos fabricantes;
+Guia de backup e restauração;
+Guia de solução de problemas.
+Desenvolvimento por etapas
+Implemente o projeto em fases:
+
+Fase 1 — MVP
+Login;
+Cadastro de câmeras;
+Conexão RTSP;
+Dashboard com múltiplas câmeras;
+Status online/offline;
+Visualização ao vivo;
+Cadastro de usuários básico.
+
+Fase 2 — Gravação
+Gravação contínua;
+Gravação manual;
+Armazenamento local;
+Busca e reprodução;
+Download de gravações;
+Política de retenção.
+
+Fase 3 — Eventos
+Detecção de movimento;
+Histórico de eventos;
+Alertas;
+Notificações;
+Gravação baseada em eventos.
+
+Fase 4 — Recursos avançados
+ONVIF;
+Descoberta automática;
+Controle PTZ;
+NAS;
+WebRTC;
+Aplicação mobile ou PWA;
+Relatórios;
+Integrações externas.
+Antes de implementar, apresente:
+A arquitetura proposta;
+O modelo do banco de dados;
+O fluxo de transmissão de vídeo;
+A estrutura de pastas;
+Os riscos técnicos;
+As decisões de segurança;
+O plano de desenvolvimento.
+Depois, implemente cada fase de forma funcional, testável e documentada. Não crie apenas telas fictícias: todas as funções principais devem estar conectadas ao backend e operar de verdade.
+Observação importante
+Para começar com maior compatibilidade, o sistema deve priorizar:
+RTSP para transmissão de vídeo;
+ONVIF para descoberta e controle;
+FFmpeg, MediaMTX ou go2rtc para intermediar os streams;
+Docker Compose para facilitar instalação e manutenção;
+WebRTC ou HLS para exibição no navegador.

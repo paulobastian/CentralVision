@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/sh
+exec 2>&1
+APP=@APP@
+DATA=@DATA@
+set -a; . "$APP/.env.termux"; set +a
+cd "$APP/apps/server"
+# espera a API (o MediaMTX autentica nela e o worker reconcilia os streams)
+until curl -fs "http://127.0.0.1:$API_PORT/api/health/live" >/dev/null 2>&1; do sleep 3; done
+exec node dist/worker.js
